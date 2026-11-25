@@ -474,7 +474,11 @@ function updateEstimate() {
   if (!state.duration) return;
   const n = framesFor(settings.fps, settings.speed);
   const p = pingpongCount(n);
-  let text = `できる GIF：往復 ${(p / settings.fps).toFixed(1)}秒・${p}枚／1回だけ ${(n / settings.fps).toFixed(1)}秒・${n}枚`;
+  let text = `できる GIF：往復 ${(p / settings.fps).toFixed(1)}秒・${p}枚／片道 ${(n / settings.fps).toFixed(1)}秒・${n}枚`;
+  // 動画のすぐ下の1行も、同じ計算で書きかえる
+  $("nowRange").textContent = `${(state.end - state.start).toFixed(2)}秒`;
+  $("nowLoop").textContent = `${(p / settings.fps).toFixed(1)}秒`;
+  $("nowOnce").textContent = `${(n / settings.fps).toFixed(1)}秒`;
   const t = TARGETS[settings.target];
   if (t.maxFrames && p > t.maxFrames) text += `（${t.label} は ${t.maxFrames}枚までなので、fps を下げて作ります）`;
   $("estimate").textContent = text;
@@ -540,7 +544,9 @@ async function makeGif(once) {
   progressT0 = performance.now();
   setProgress("prepare", 0, "準備しています");
   const t0 = performance.now();
-  const helper = document.createElement("video");  // 時刻を指定して絵を取り出す専用の動画
+  // 絵の取り出しにも、プレビューの動画を使う。
+  // 取り出し専用の動画を別に作ると、Android の Chrome では位置を動かした合図が来ず、止まってしまうことがあったため
+  const helper = video;
   try {
     if (!gifenc) {
       setProgress("prepare", 0, "GIF を作る部品を読み込んでいます");
@@ -554,11 +560,6 @@ async function makeGif(once) {
     const target = TARGETS[opt.target];
     const notes = [];
     applyFrameRule(opt, target, once, notes);
-    helper.muted = true;
-    helper.playsInline = true;
-    helper.preload = "auto";
-    helper.src = state.url;
-    await waitEvent(helper, "loadeddata");
     const plan = makePlan(helper, opt, target, notes);
     // 1. 数枚だけ先に取り出して、色を決め、GIF の大きさを見積もる
     const samples = await grabSamples(helper, plan);
@@ -588,8 +589,6 @@ async function makeGif(once) {
       setStatus(e.message || "GIF を作れませんでした");
     }
   } finally {
-    helper.removeAttribute("src");
-    helper.load();  // 取り出し専用の動画を片づける
     video.pause();
     video.playbackRate = 1;
     seekTo(state.pos);  // プレビューを、作る前の位置に戻す
@@ -606,7 +605,7 @@ function setBusy(on, once) {
   }
   for (const b of document.querySelectorAll(".ratio-row button")) b.disabled = on;
   $("make").textContent = on && !once ? "作っています…" : "往復 GIF を作る";
-  $("makeOnce").textContent = on && once ? "作っています…" : "1回だけの GIF を作る";
+  $("makeOnce").textContent = on && once ? "作っています…" : "往復しない GIF を作る";
   $("progressArea").classList.toggle("show", on);
   $("cancel").disabled = !on;
   // 画面の外に出た動画は、絵の切り替わりの合図が来ない。動画と進み具合が見えるよう、いちばん上へ戻す
@@ -617,9 +616,20 @@ function setBusy(on, once) {
 const even = (n) => Math.max(2, Math.floor(n / 2) * 2);
 const nextTick = () => new Promise((r) => setTimeout(r, 0));  // 画面の文字を書きかえる時間をつくる
 
+// 動画の位置を t 秒に動かし、動き終わるのを待つ。
+// 合図が来ないまま止まってしまわないよう、10 秒待っても来なければ、案内を出してやめる
+const SEEK_TIMEOUT_MS = 10000;
 function seekVideo(v, t) {
-  return new Promise((resolve) => {
-    v.addEventListener("seeked", resolve, { once: true });
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      v.removeEventListener("seeked", done);
+      reject(new Error("動画の位置を動かせませんでした。ページを開き直すか、動画を選び直してみてください"));
+    }, SEEK_TIMEOUT_MS);
+    function done() {
+      clearTimeout(timer);
+      resolve();
+    }
+    v.addEventListener("seeked", done, { once: true });
     v.currentTime = t;
   });
 }
@@ -739,7 +749,7 @@ async function estimateFit(plan, samples, target, once) {
 
 // 全部の絵を取り出して、色の番号に置きかえる。
 //   A. まず、プレビューの動画を流しながら、絵が切り替わるたびに写す（1枚ずつ時刻を合わせるより速い）
-//   B. 写しそこねた絵だけ、取り出し専用の動画で時刻を合わせて取り出す
+//   B. 写しそこねた絵だけ、時刻を合わせて取り出す
 async function grabAll(helper, plan) {
   const times = frameTimes(plan);
   const frames = new Array(times.length).fill(null);
@@ -897,7 +907,7 @@ function showResult(made, seconds, opt, once, notes) {
   resultOnce = once;
   setResultImage();
   const total = once ? made.count : pingpongCount(made.count);
-  const kind = once ? "1回だけ（絵を押すともう一度再生）" : "往復ループ";
+  const kind = once ? "片道（絵を押すともう一度再生）" : "往復ループ";
   $("resultInfo").textContent =
     `${kind}・${(blob.size / BYTES_PER_MB).toFixed(2)}MB・${made.w}×${made.h}・${made.fps}fps・${opt.speed}倍・${total}枚（作る時間 ${seconds.toFixed(1)}秒）`;
   $("resultNote").textContent = notes.join("／");

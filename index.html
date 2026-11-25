@@ -41,6 +41,12 @@
       </div>
     </div>
 
+    <!-- 動画のすぐ下：いまの位置（タイムコード）・範囲の長さ・できる GIF の長さ -->
+    <div class="now-bar">
+      <span id="time" class="time">00:00:00:00</span>
+      <span class="now-sub">範囲 <b id="nowRange">--</b>｜GIF 往復 <b id="nowLoop">--</b>・片道 <b id="nowOnce">--</b></span>
+    </div>
+
     <!-- 作っている間だけ見せる：進み具合と、やめるボタン。
          作っている間はプレビューの動画を流して絵を写すので、動画のすぐ下に出して、動画が画面から外れないようにする -->
     <div id="progressArea" class="progress-area">
@@ -52,10 +58,6 @@
     <!-- ① 使うところを決める（時間の範囲と、切り抜き） -->
     <section class="card">
       <h2 class="step"><span class="num">1</span>使うところを決める</h2>
-
-      <div class="time-row">
-        <span id="time" class="time">00:00:00:00</span>
-      </div>
 
       <!-- 指で動かすシークバー -->
       <div id="seek" class="seek" aria-label="再生位置">
@@ -150,7 +152,7 @@
       <h2 class="step"><span class="num">3</span>作って保存する</h2>
       <p id="estimate" class="estimate"></p>
       <button id="make" class="make">往復 GIF を作る</button>
-      <button id="makeOnce" class="make-once">1回だけの GIF を作る</button>
+      <button id="makeOnce" class="make-once">往復しない GIF を作る</button>
 
       <!-- できた GIF -->
       <div id="result" class="result">
