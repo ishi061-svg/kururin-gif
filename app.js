@@ -199,17 +199,22 @@ function xToTime(clientX) {
 
 seek.addEventListener("pointerdown", (e) => {
   if (!state.duration) return;
+  // パソコンのマウスでは、押したまま動かすと文字選びや「つかんで運ぶ」動きが始まり、
+  // つまみが途中で止まってしまう。ブラウザのいつもの動きを止めて、つまみだけを動かす
+  e.preventDefault();
   pause();
   state.dragging = true;
+  seek.classList.add("dragging");
   seek.setPointerCapture(e.pointerId);  // 指がバーの外に出ても動かし続けられるように
   seekTo(xToTime(e.clientX));
 });
 seek.addEventListener("pointermove", (e) => {
   if (state.dragging) seekTo(xToTime(e.clientX));
 });
-const endDrag = () => { state.dragging = false; };
+const endDrag = () => { state.dragging = false; seek.classList.remove("dragging"); };
 seek.addEventListener("pointerup", endDrag);
 seek.addEventListener("pointercancel", endDrag);
+seek.addEventListener("lostpointercapture", endDrag);
 
 const pct = (t) => `${(state.duration ? t / state.duration : 0) * 100}%`;
 
@@ -460,10 +465,26 @@ for (const row of document.querySelectorAll(".setting-row")) {
       for (const other of row.querySelectorAll("button")) other.classList.toggle("on", other === b);
       const v = b.dataset.v;
       settings[row.dataset.key] = isNaN(Number(v)) ? v : Number(v);
+      if (row.dataset.key === "speed") showSpeed();
       updateEstimate();
     };
   }
 }
+
+// 再生スピードの細かいスライダー。ボタンと同じ値になったら、そのボタンも光らせる
+const speedRange = $("speedRange");
+function showSpeed() {
+  speedRange.value = settings.speed;
+  $("speedValue").textContent = `${settings.speed.toFixed(2)}倍`;
+  for (const b of document.querySelectorAll('[data-key="speed"] button')) {
+    b.classList.toggle("on", Number(b.dataset.v) === settings.speed);
+  }
+}
+speedRange.addEventListener("input", () => {
+  settings.speed = Math.round(Number(speedRange.value) * 100) / 100;
+  showSpeed();
+  updateEstimate();
+});
 
 // 1回分（往復しない）で使う絵の枚数。スピードを上げると、同じ範囲でも短くなる
 const framesFor = (fps, speed) => Math.max(1, Math.round((state.end - state.start) / speed * fps));
@@ -909,7 +930,7 @@ function showResult(made, seconds, opt, once, notes) {
   const total = once ? made.count : pingpongCount(made.count);
   const kind = once ? "片道（絵を押すともう一度再生）" : "往復ループ";
   $("resultInfo").textContent =
-    `${kind}・${(blob.size / BYTES_PER_MB).toFixed(2)}MB・${made.w}×${made.h}・${made.fps}fps・${opt.speed}倍・${total}枚（作る時間 ${seconds.toFixed(1)}秒）`;
+    `${kind}・${(blob.size / BYTES_PER_MB).toFixed(2)}MB・${made.w}×${made.h}・${made.fps}fps・${opt.speed.toFixed(2).replace(/\.?0+$/, "")}倍・${total}枚（作る時間 ${seconds.toFixed(1)}秒）`;
   $("resultNote").textContent = notes.join("／");
   const base = state.file.name.replace(/\.[^.]+$/, "");
   $("save").href = resultUrl;

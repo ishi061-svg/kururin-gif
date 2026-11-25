@@ -125,18 +125,23 @@ body.loaded #editor { display: block; }
 .now-sub b { color: var(--ink); font-weight: 700; }
 
 /* シークバー：指で触りやすいよう、触れる高さは 52px。見えるバーは細く */
-.seek { position: relative; height: 52px; touch-action: none; cursor: pointer; margin: 0 4px; }
-.track, .range { position: absolute; top: 22px; height: 8px; border-radius: 4px; }
+.seek { position: relative; height: 64px; touch-action: none; cursor: pointer; margin: 0 4px; user-select: none; -webkit-user-select: none; }
+.seek.dragging { cursor: grabbing; }
+.track, .range { position: absolute; top: 28px; height: 8px; border-radius: 4px; }
 .track { left: 0; right: 0; background: var(--sunken); }
 .range { background: #9fb6ea; }
-.mark { position: absolute; top: 10px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; }
+.mark { position: absolute; top: 16px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; }
 .mark.start { background: var(--start); }
 .mark.end { background: var(--end); }
 .knob {
-  position: absolute; top: 13px; width: 26px; height: 26px; margin-left: -13px;
+  position: absolute; top: 17px; width: 30px; height: 30px; margin-left: -15px;
   border-radius: 50%; background: var(--accent); border: 4px solid #fff;
   box-shadow: 0 1px 4px rgba(29, 36, 51, 0.35);
+  pointer-events: none; transition: transform 0.1s;
 }
+/* マウスを乗せたとき・動かしている間は、つまみを少し大きくして「つかめる」と分かるように */
+@media (hover: hover) { .seek:hover .knob { transform: scale(1.15); } }
+.seek.dragging .knob { transform: scale(1.25); }
 
 /* 動かすボタン */
 .buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 4px; }
@@ -146,6 +151,16 @@ body.loaded #editor { display: block; }
 .end-btn { color: var(--end); font-weight: 700; border-color: #f0b896; }
 .play { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 20px; }
 .play:active { background: #244caa; }
+
+/* 再生スピードの細かいスライダー：つまみは大きめにして、マウスでも指でもつかみやすく */
+.speed-fine { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.speed-fine input { flex: 1; height: 40px; margin: 0; accent-color: var(--accent); cursor: pointer; background: transparent; -webkit-appearance: none; appearance: none; }
+.speed-fine input::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: var(--sunken); }
+.speed-fine input::-moz-range-track { height: 8px; border-radius: 4px; background: var(--sunken); }
+.speed-fine input::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%;
+  background: var(--accent); border: 4px solid #fff; box-shadow: 0 1px 4px rgba(29, 36, 51, 0.35); }
+.speed-fine input::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); border: 4px solid #fff; box-shadow: 0 1px 4px rgba(29, 36, 51, 0.35); }
+.speed-fine output { min-width: 4.5em; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
 
 /* 始点・長さ・終点 */
 .range-info { display: grid; grid-template-columns: 1fr 0.8fr 1fr; gap: 8px; margin-top: 12px; }

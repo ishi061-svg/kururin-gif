@@ -114,6 +114,11 @@
           <button data-v="1.5">1.5倍</button>
           <button data-v="2">2倍</button>
         </div>
+        <!-- 細かく決めたいとき用のスライダー（0.05倍きざみ） -->
+        <div class="speed-fine">
+          <input type="range" id="speedRange" min="0.25" max="4" step="0.05" value="1" aria-label="再生スピードを細かく決める">
+          <output id="speedValue">1.00倍</output>
+        </div>
       </div>
       <div class="field">
         <div class="field-head"><span>なめらかさ（fps：1秒に使う絵の枚数）</span></div>
