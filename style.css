@@ -231,3 +231,4 @@ body.busy .seek, body.busy .crop-box { pointer-events: none; }
 
 .file-info { color: var(--sub); font-size: 12px; text-align: center; margin: 14px 0 0; word-break: break-all; }
 .status { min-height: 1.5em; text-align: center; color: var(--warn); font-size: 14px; margin: 10px 0 0; }
+.ratio-row.tiles .tile-sub { font-size: 12px; line-height: 1.2; }

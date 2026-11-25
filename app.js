@@ -446,7 +446,7 @@ const TARGETS = {
   x: { label: "X", mb: 15, maxFrames: 350, maxW: 1280, maxH: 1080 },
   xMobile: { label: "X スマホ", mb: 5, maxFrames: 350, maxW: 1280, maxH: 1080 },
   discord: { label: "Discord 無料", mb: 20 },
-  nitroBasic: { label: "Discord Nitro Basic", mb: 50 },
+  nitroBasic: { label: "Discord (Nitro Basic)", mb: 50 },
   line: { label: "LINE（目安）", mb: 20 },
 };
 const BYTES_PER_MB = 1000 * 1000;  // 1MB を 1,000,000 バイトとして数える（1,048,576 より小さいので、安全側）
