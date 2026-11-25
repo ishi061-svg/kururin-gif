@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef1f5">
+<title>くるりん GIF</title>
+<!-- タイトルの書体（Dela Gothic One・SIL OFL ライセンス）。タイトルに使う文字だけを読み込むので、とても小さい -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&amp;text=%E3%81%8F%E3%82%8B%E3%82%8A%E3%82%93GIF&amp;display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1 class="logo"><span class="logo-text">くるりん</span><span class="logo-gif">GIF</span></h1>
+  <button id="repick" class="small">動画を選び直す</button>
+</header>
+
+<main>
+  <!-- 動画を選ぶ前だけ見せる、大きなボタン -->
+  <button id="pick" class="pick">
+    <span class="pick-icon" aria-hidden="true">＋</span>
+    <span class="pick-main">動画を選ぶ</span>
+    <span class="pick-sub">スマホで撮った動画（MP4 など）</span>
+  </button>
+  <input type="file" id="file" accept="video/*" hidden>
+
+  <!-- 動画を選んだあとに見せる部分 -->
+  <section id="editor">
+    <div id="view" class="view">
+      <video id="video" playsinline muted preload="auto"></video>
+      <!-- 切り抜き枠：枠の中を指で動かし、四隅を引っぱって大きさを変える -->
+      <div id="cropLayer" class="crop-layer">
+        <div id="cropBox" class="crop-box">
+          <span class="corner tl" data-c="tl"></span>
+          <span class="corner tr" data-c="tr"></span>
+          <span class="corner bl" data-c="bl"></span>
+          <span class="corner br" data-c="br"></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 作っている間だけ見せる：進み具合と、やめるボタン。
+         作っている間はプレビューの動画を流して絵を写すので、動画のすぐ下に出して、動画が画面から外れないようにする -->
+    <div id="progressArea" class="progress-area">
+      <div class="progress"><div id="progressBar" class="progress-bar"></div></div>
+      <p id="progressText" class="progress-text"></p>
+      <button id="cancel" class="cancel">やめる</button>
+    </div>
+
+    <!-- ① 使うところを決める（時間の範囲と、切り抜き） -->
+    <section class="card">
+      <h2 class="step"><span class="num">1</span>使うところを決める</h2>
+
+      <div class="time-row">
+        <span id="time" class="time">00:00:00:00</span>
+      </div>
+
+      <!-- 指で動かすシークバー -->
+      <div id="seek" class="seek" aria-label="再生位置">
+        <div class="track"></div>
+        <div id="range" class="range"></div>
+        <div id="startLine" class="mark start"></div>
+        <div id="endLine" class="mark end"></div>
+        <div id="knob" class="knob"></div>
+      </div>
+
+      <div class="buttons">
+        <button id="setStart" class="start-btn">始点</button>
+        <button id="prevFrame">◀1F</button>
+        <button id="play" class="play" aria-label="範囲を再生">▶</button>
+        <button id="nextFrame">1F▶</button>
+        <button id="setEnd" class="end-btn">終点</button>
+      </div>
+      <div class="buttons4">
+        <button id="back1s">◀1秒</button>
+        <button id="back05s">◀0.5秒</button>
+        <button id="fwd05s">0.5秒▶</button>
+        <button id="fwd1s">1秒▶</button>
+      </div>
+
+      <div class="range-info">
+        <button id="goStart" class="info start-info"><span class="label">始点</span><span id="startTime">--</span></button>
+        <div class="info"><span class="label">長さ</span><span id="length">--</span></div>
+        <button id="goEnd" class="info end-info"><span class="label">終点</span><span id="endTime">--</span></button>
+      </div>
+      <p id="rangeMsg" class="range-msg"></p>
+
+      <div class="field">
+        <div class="field-head"><span>切り抜き（出力比率）</span><span id="cropInfo"></span></div>
+        <div id="ratioRow" class="ratio-row">
+          <button data-r="none" class="on">元のまま</button>
+          <button data-r="1:1">1:1</button>
+          <button data-r="16:9">16:9</button>
+          <button data-r="9:16">9:16</button>
+          <button data-r="4:3">4:3</button>
+          <button data-r="3:4">3:4</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ② 仕上がりを選ぶ（ボタンで選ぶ設定：data-key の項目に、押したボタンの data-v を入れる） -->
+    <section class="card">
+      <h2 class="step"><span class="num">2</span>仕上がりを選ぶ</h2>
+      <div class="field">
+        <div class="field-head"><span>再生スピード</span></div>
+        <div class="ratio-row five setting-row" data-key="speed">
+          <button data-v="0.5">0.5倍</button>
+          <button data-v="0.75">0.75倍</button>
+          <button data-v="1" class="on">1倍</button>
+          <button data-v="1.5">1.5倍</button>
+          <button data-v="2">2倍</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-head"><span>なめらかさ（fps：1秒に使う絵の枚数）</span></div>
+        <div class="ratio-row five setting-row" data-key="fps">
+          <button data-v="10">10</button>
+          <button data-v="15" class="on">15</button>
+          <button data-v="20">20</button>
+          <button data-v="24">24</button>
+          <button data-v="30">30</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-head"><span>横幅</span></div>
+        <div class="ratio-row four setting-row" data-key="width">
+          <button data-v="320">320</button>
+          <button data-v="480" class="on">480</button>
+          <button data-v="640">640</button>
+          <button data-v="800">800</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="field-head"><span>貼り付け先（大きさの上限）</span></div>
+        <div class="ratio-row tiles setting-row" data-key="target">
+          <button data-v="none" class="on">上限なし</button>
+          <button data-v="x">X<small>15MB</small></button>
+          <button data-v="xMobile">X スマホ<small>5MB</small></button>
+          <button data-v="discord">Discord<small>20MB</small></button>
+          <button data-v="nitroBasic">Nitro Basic<small>50MB</small></button>
+          <button data-v="line">LINE<small>目安 20MB</small></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ③ 作って保存する -->
+    <section class="card">
+      <h2 class="step"><span class="num">3</span>作って保存する</h2>
+      <p id="estimate" class="estimate"></p>
+      <button id="make" class="make">往復 GIF を作る</button>
+      <button id="makeOnce" class="make-once">1回だけの GIF を作る</button>
+
+      <!-- できた GIF -->
+      <div id="result" class="result">
+        <h3>できた GIF</h3>
+        <img id="resultImg" alt="できた GIF">
+        <p id="resultInfo" class="result-info"></p>
+        <p id="resultNote" class="result-note"></p>
+        <a id="save" class="save" download>保存する</a>
+      </div>
+    </section>
+
+    <p id="fileInfo" class="file-info"></p>
+  </section>
+
+  <p id="status" class="status"></p>
+</main>
+
+<script src="app.js"></script>
+</body>
+</html>

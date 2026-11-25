@@ -1,0 +1,230 @@
+/* くるりん GIF（GIF ループツールのブラウザ版）の見た目。スマホの縦画面を基本にしています
+   明るい画面に、やわらかい角丸と、目立たせたいところだけの青。
+   スマホの設定画面や写真アプリのような、ふだん見慣れた形に寄せています */
+:root {
+  --bg: #eef1f5;        /* 画面の地 */
+  --surface: #ffffff;   /* 段取りごとの箱 */
+  --sunken: #e4e8ee;    /* 切りかえボタンの溝・小さな情報の箱 */
+  --line: #d3d9e2;
+  --ink: #1d2433;       /* 文字 */
+  --sub: #5d6676;       /* 補足の文字 */
+  --accent: #2f5fd0;    /* 作る・再生など、押してほしいところ */
+  --accent-soft: #e3ebfb;
+  --start: #14833b;     /* 始点（緑） */
+  --end: #c2410c;       /* 終点（オレンジ） */
+  --save: #12805c;      /* 保存 */
+  --warn: #9a5b00;      /* 案内の文字 */
+  --warn-bg: #fff4dc;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", "Segoe UI", sans-serif;
+  font-size: 15px; line-height: 1.5;
+  -webkit-tap-highlight-color: transparent;
+}
+button {
+  font: inherit; color: inherit; background: var(--surface);
+  border: 1px solid var(--line); border-radius: 12px;
+  min-height: 48px; padding: 0 8px;
+  touch-action: manipulation;   /* すばやく2回押しても画面が拡大しないように */
+  cursor: pointer;
+}
+button:active { background: var(--sunken); }
+button:focus-visible, a:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.small { min-height: 36px; font-size: 14px; padding: 0 14px; border-radius: 18px; }
+
+header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top));
+  max-width: 640px; margin: 0 auto;
+}
+/* タイトル：太くて目立つ書体の文字だけ（枠や印をつけると、押せるボタンに見えるため） */
+.logo {
+  display: inline-flex; align-items: baseline; gap: 6px; margin: 0;
+  font-family: "Dela Gothic One", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-size: 25px; font-weight: 400; line-height: 1; letter-spacing: 0.03em;
+}
+.logo { color: var(--accent); }  /* タイトルは全部、ボタンと同じ青の文字 */
+#repick { display: none; color: var(--accent); }
+body.loaded #repick { display: block; }
+
+main { padding: 0 12px 32px; max-width: 640px; margin: 0 auto; }
+
+/* 動画を選ぶ前の大きなボタン */
+.pick {
+  width: 100%; min-height: 240px; margin-top: 10vh;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  background: var(--surface); border: 2px dashed #a9b6cc; border-radius: 20px;
+}
+.pick:active { background: var(--accent-soft); }
+.pick-icon {
+  width: 64px; height: 64px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--accent); color: #fff; font-size: 30px; line-height: 1; margin-bottom: 6px;
+}
+.pick-main { font-size: 21px; font-weight: 700; }
+.pick-sub { font-size: 14px; color: var(--sub); }
+body.loaded .pick { display: none; }
+
+#editor { display: none; }
+body.loaded #editor { display: block; }
+
+/* プレビュー：縦長の動画でも画面からはみ出さないよう、高さに上限をつける。動画のまわりだけは黒 */
+.view {
+  position: relative;
+  background: #000; border-radius: 16px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  height: 46vh; min-height: 200px;
+}
+.view video { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+/* 切り抜き枠。枠の外は暗くして、残る部分を分かりやすくする */
+.crop-layer { position: absolute; display: none; pointer-events: none; }
+.crop-layer.show { display: block; }
+.crop-box {
+  position: absolute; pointer-events: auto; touch-action: none;
+  border: 2px solid #fff; box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.55);
+  cursor: move;
+}
+/* 四隅：指で触れる範囲は 40px、見える印は L 字 */
+.corner { position: absolute; width: 40px; height: 40px; }
+.corner::after { content: ""; position: absolute; width: 16px; height: 16px; border: 0 solid #fbbf24; }
+.corner.tl { left: -2px; top: -2px; }
+.corner.tr { right: -2px; top: -2px; }
+.corner.bl { left: -2px; bottom: -2px; }
+.corner.br { right: -2px; bottom: -2px; }
+.corner.tl::after { left: 0; top: 0; border-left-width: 5px; border-top-width: 5px; }
+.corner.tr::after { right: 0; top: 0; border-right-width: 5px; border-top-width: 5px; }
+.corner.bl::after { left: 0; bottom: 0; border-left-width: 5px; border-bottom-width: 5px; }
+.corner.br::after { right: 0; bottom: 0; border-right-width: 5px; border-bottom-width: 5px; }
+.corner.tl, .corner.br { cursor: nwse-resize; }
+.corner.tr, .corner.bl { cursor: nesw-resize; }
+
+/* 段取りごとの箱：① 使うところ → ② 仕上がり → ③ 作って保存 */
+.card {
+  background: var(--surface); border-radius: 18px;
+  padding: 14px 14px 16px; margin-top: 12px;
+  box-shadow: 0 1px 2px rgba(29, 36, 51, 0.06);
+}
+.step { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; margin: 0 0 6px; }
+.step .num {
+  width: 26px; height: 26px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--accent-soft); color: var(--accent); font-size: 14px;
+}
+
+/* 時刻とシークバー */
+.time-row { text-align: center; margin: 2px 0 0; }
+.time { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: 0.02em; }
+
+/* シークバー：指で触りやすいよう、触れる高さは 52px。見えるバーは細く */
+.seek { position: relative; height: 52px; touch-action: none; cursor: pointer; margin: 0 4px; }
+.track, .range { position: absolute; top: 22px; height: 8px; border-radius: 4px; }
+.track { left: 0; right: 0; background: var(--sunken); }
+.range { background: #9fb6ea; }
+.mark { position: absolute; top: 10px; width: 4px; height: 32px; margin-left: -2px; border-radius: 2px; }
+.mark.start { background: var(--start); }
+.mark.end { background: var(--end); }
+.knob {
+  position: absolute; top: 13px; width: 26px; height: 26px; margin-left: -13px;
+  border-radius: 50%; background: var(--accent); border: 4px solid #fff;
+  box-shadow: 0 1px 4px rgba(29, 36, 51, 0.35);
+}
+
+/* 動かすボタン */
+.buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 4px; }
+.buttons4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+.buttons4 button { min-height: 44px; font-size: 14px; color: var(--sub); }
+.start-btn { color: var(--start); font-weight: 700; border-color: #9fd3b0; }
+.end-btn { color: var(--end); font-weight: 700; border-color: #f0b896; }
+.play { background: var(--accent); border-color: var(--accent); color: #fff; font-size: 20px; }
+.play:active { background: #244caa; }
+
+/* 始点・長さ・終点 */
+.range-info { display: grid; grid-template-columns: 1fr 0.8fr 1fr; gap: 8px; margin-top: 12px; }
+.info {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  background: var(--sunken); border: none; border-radius: 12px; min-height: 54px; padding: 4px;
+  font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums;
+}
+.info .label { font-size: 12px; font-weight: 400; color: var(--sub); }
+.start-info .label { color: var(--start); }
+.end-info .label { color: var(--end); }
+
+/* 案内（始点・終点を決めたとき） */
+.range-msg { min-height: 1.5em; margin: 8px 0 0; text-align: center; font-size: 13px; color: var(--warn); }
+
+/* 項目の見出しと、つながった切りかえボタン（スマホの設定画面と同じ形） */
+.field { margin-top: 14px; }
+.field-head { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--sub); margin-bottom: 6px; }
+.ratio-row {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+  background: var(--sunken); padding: 3px; border-radius: 13px;
+}
+.ratio-row.five { grid-template-columns: repeat(5, 1fr); }
+.ratio-row.four { grid-template-columns: repeat(4, 1fr); }
+.ratio-row button {
+  min-height: 42px; font-size: 15px; line-height: 1.2; padding: 0 2px;
+  background: transparent; border: none; border-radius: 10px; color: var(--sub);
+}
+.ratio-row.five button { font-size: 14px; }
+.ratio-row button:active { background: rgba(255, 255, 255, 0.6); }
+.ratio-row button.on {
+  background: var(--surface); color: var(--accent); font-weight: 700;
+  box-shadow: 0 1px 3px rgba(29, 36, 51, 0.18);
+}
+
+/* 貼り付け先：名前の下に、大きさの上限を小さく出す */
+.ratio-row.tiles button { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; }
+.ratio-row.tiles small { font-size: 11px; font-weight: 400; color: var(--sub); }
+
+/* ③ 作って保存 */
+.estimate { font-size: 13px; color: var(--sub); text-align: center; margin: 4px 0 0; }
+.make {
+  width: 100%; min-height: 56px; margin-top: 10px;
+  background: var(--accent); border-color: var(--accent); color: #fff;
+  font-size: 18px; font-weight: 700; border-radius: 14px;
+}
+.make:active { background: #244caa; }
+.make-once { width: 100%; margin-top: 8px; font-size: 15px; color: var(--accent); border-radius: 14px; }
+
+.result { display: none; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); text-align: center; }
+.result.show { display: block; }
+.result h3 { font-size: 15px; margin: 0 0 10px; }
+.result img {
+  max-width: 100%; max-height: 48vh; display: block; margin: 0 auto;
+  border-radius: 10px; background: #000;
+}
+.result-info { font-size: 13px; color: var(--sub); margin: 8px 0; }
+.result-note {
+  font-size: 13px; color: var(--warn); background: var(--warn-bg);
+  border-radius: 10px; padding: 8px 10px; margin: 0 0 10px; text-align: left;
+}
+.result-note:empty { display: none; }
+.save {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 54px; border-radius: 14px; background: var(--save);
+  color: #fff; font-size: 17px; font-weight: 700; text-decoration: none;
+}
+.save:active { background: #0d6648; }
+
+/* 作っている間の進み具合と、やめるボタン（動画のすぐ下に出す） */
+.progress-area {
+  display: none; margin-top: 10px; padding: 12px;
+  background: var(--surface); border-radius: 16px; box-shadow: 0 1px 2px rgba(29, 36, 51, 0.06);
+}
+.progress-area.show { display: block; }
+.progress { height: 10px; background: var(--sunken); border-radius: 5px; overflow: hidden; }
+.progress-bar { width: 0; height: 100%; background: var(--accent); border-radius: 5px; transition: width 0.2s; }
+.progress-text { font-size: 13px; color: var(--sub); text-align: center; margin: 8px 0; }
+.cancel { width: 100%; min-height: 44px; font-size: 15px; }
+@media (prefers-reduced-motion: reduce) { .progress-bar { transition: none; } }
+/* 作っている間は、シークバーと切り抜き枠を触れないようにする（プレビューの動画を使って絵を写すため） */
+body.busy .seek, body.busy .crop-box { pointer-events: none; }
+
+.file-info { color: var(--sub); font-size: 12px; text-align: center; margin: 14px 0 0; word-break: break-all; }
+.status { min-height: 1.5em; text-align: center; color: var(--warn); font-size: 14px; margin: 10px 0 0; }
