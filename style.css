@@ -42,13 +42,9 @@ header {
   padding: 12px 16px; padding-top: max(12px, env(safe-area-inset-top));
   max-width: 640px; margin: 0 auto;
 }
-/* タイトル：太くて目立つ書体の文字だけ（枠や印をつけると、押せるボタンに見えるため） */
-.logo {
-  display: inline-flex; align-items: baseline; gap: 6px; margin: 0;
-  font-family: "Dela Gothic One", "Hiragino Sans", "Noto Sans JP", sans-serif;
-  font-size: 25px; font-weight: 400; line-height: 1; letter-spacing: 0.03em;
-}
-.logo { color: var(--accent); }  /* タイトルは全部、ボタンと同じ青の文字 */
+/* タイトル：ゾウフォントの形を絵（title.svg）にしたもの。ボタンと同じ青の文字だけ（枠や印をつけると、押せるボタンに見えるため） */
+.logo { margin: 0; line-height: 0; }
+.logo img { display: block; height: 24px; width: auto; }
 #repick { display: none; color: var(--accent); }
 body.loaded #repick { display: block; }
 

@@ -5,15 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#eef1f5">
 <title>くるりん GIF</title>
-<!-- タイトルの書体（Dela Gothic One・SIL OFL ライセンス）。タイトルに使う文字だけを読み込むので、とても小さい -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&amp;text=%E3%81%8F%E3%82%8B%E3%82%8A%E3%82%93GIF&amp;display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
-  <h1 class="logo"><span class="logo-text">くるりん</span><span class="logo-gif">GIF</span></h1>
+  <!-- タイトルはゾウフォントの形を絵にしたもの（make_title_svg.py で作る。フォントのファイルは公開しない） -->
+  <h1 class="logo"><img src="title.svg" alt="クルリン GIF" width="176" height="24"></h1>
   <button id="repick" class="small">動画を選び直す</button>
 </header>
 
